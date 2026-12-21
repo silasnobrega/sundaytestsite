@@ -1,0 +1,531 @@
+import { SUNDAY_WATER, INCLUDED_ITEMS } from "./water-data.js";
+import { CT_ZIPS, EWG_STATE_URL } from "./ewg-data.js";
+
+const SYSTEMS = SUNDAY_WATER.systems;
+const TOWNS = Object.keys(SUNDAY_WATER.towns).sort((a, b) => b.length - a.length);
+const SCREEN_NAMES = {
+  1: "Home Details",
+  2: "EWG Match and System Recommendation",
+  3: "Lock Your Plan",
+};
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+export function findTown(input) {
+  const text = " " + String(input || "").toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ") + " ";
+  if (!text.trim()) return null;
+  for (const town of TOWNS) {
+    if (text.includes(" " + town.toLowerCase() + " ")) return town;
+  }
+  return null;
+}
+
+export function findZip(input) {
+  const match = String(input || "").match(/\b(06\d{3})\b/);
+  return match ? match[1] : null;
+}
+
+export function resolvePlace(input) {
+  const zip = findZip(input);
+  const town = findTown(input) || (zip && CT_ZIPS[zip]) || null;
+  return { town, zip, ok: Boolean(town || zip) };
+}
+
+export function readSystemFromUrl() {
+  const id = new URLSearchParams(window.location.search).get("system");
+  return id && Object.prototype.hasOwnProperty.call(SYSTEMS, id) ? id : null;
+}
+
+function recommend(source) {
+  if (source === "well") return "whole";
+  return "carbon";
+}
+
+function sourceLabel(source) {
+  return source === "well" ? "Private Well" : "City Water";
+}
+
+function placeLabel(state) {
+  if (state.town) return state.town + ", CT";
+  if (state.zip) return state.zip;
+  return "Connecticut";
+}
+
+function numericValue(value) {
+  const n = parseFloat(String(value).replace(/,/g, ""));
+  return Number.isFinite(n) ? n : 0;
+}
+
+function barWeight(finding) {
+  const times = String(finding.note || "").match(/(\d+(?:\.\d+)?)x/);
+  if (times) return Number(times[1]);
+  return numericValue(finding.value) || 1;
+}
+
+export function initConfigurator() {
+  const root = document.querySelector("#configure");
+  if (!root) return null;
+
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => [...document.querySelectorAll(sel)];
+  const live = $("#order-live");
+  const dock = $("#order-dock");
+  const dockPrice = $("#dock-price");
+  const dockContinue = $("#dock-continue");
+  const urlSystem = readSystemFromUrl();
+
+  const state = {
+    screen: 1,
+    place: "",
+    town: null,
+    zip: null,
+    source: null,
+    system: urlSystem || "carbon",
+    recommended: "carbon",
+    userPicked: Boolean(urlSystem),
+    pay: "deposit",
+    tab: "ewg",
+    locked: false,
+    contact: { name: "", phone: "", email: "", window: "" },
+    photos: { shutoff: null, wall: null },
+  };
+
+  const dl = $("#cfg-towns");
+  Object.keys(SUNDAY_WATER.towns).sort().forEach((town) => {
+    const option = document.createElement("option");
+    option.value = town + ", CT";
+    dl.appendChild(option);
+  });
+  Object.entries(CT_ZIPS).forEach(([zip, town]) => {
+    const option = document.createElement("option");
+    option.value = zip + " " + town + ", CT";
+    dl.appendChild(option);
+  });
+
+  function setError(input, errorEl, message) {
+    if (input) input.classList.toggle("is-invalid", Boolean(message));
+    if (!errorEl) return;
+    errorEl.hidden = !message;
+    errorEl.textContent = message || "";
+  }
+
+  function currentReport() {
+    if (state.source !== "city" || !state.town) return null;
+    const town = SUNDAY_WATER.towns[state.town];
+    if (!town || !town.report) return null;
+    return SUNDAY_WATER.reports[town.report] || null;
+  }
+
+  function applyRecommendation() {
+    state.recommended = recommend(state.source);
+    if (!state.userPicked) state.system = state.recommended;
+  }
+
+  function renderSystems() {
+    $$(".sys-card").forEach((card) => {
+      const on = card.dataset.system === state.system;
+      card.classList.toggle("is-selected", on);
+      card.setAttribute("aria-checked", String(on));
+      const tag = card.querySelector("[data-tag]");
+      tag.textContent = card.dataset.system === state.recommended ? "Recommended" : "";
+    });
+    dockPrice.textContent = SYSTEMS[state.system].priceLabel;
+  }
+
+  function renderEwgPanel() {
+    const panel = $("#panel-ewg");
+    if (state.source === "well") {
+      panel.innerHTML =
+        '<p class="ewg-metric">Private wells aren\'t covered by EWG utility reports</p>' +
+        '<p class="ewg-note">A free 10-minute kitchen-sink test checks hardness, iron, and more at your tap. Whole Home is the match for private well water.</p>';
+      return;
+    }
+
+    const report = currentReport();
+    if (!report) {
+      const label = state.town || state.zip || "Connecticut";
+      panel.innerHTML =
+        '<p class="ewg-metric">Public water data for ' + esc(label) + "</p>" +
+        '<a class="ewg-report" href="' + EWG_STATE_URL + '" target="_blank" rel="noopener noreferrer">View Connecticut EWG reports</a>' +
+        '<p class="ewg-note">Carbon + RO is the match for city water until the sink test confirms the fit.</p>';
+      return;
+    }
+
+    const weights = report.findings.map(barWeight);
+    const max = Math.max(...weights, 1);
+    const bars = report.findings.map((finding, index) => {
+      const height = Math.max(18, Math.round((weights[index] / max) * 100));
+      const emphasis = weights[index] === max ? " is-emphasis" : "";
+      return (
+        '<div class="bar">' +
+        '<div class="bar-fill' + emphasis + '" style="height:' + height + "%;animation-delay:" + (index * 80) + 'ms"></div>' +
+        '<div class="bar-name">' + esc(finding.name) + "</div>" +
+        '<div class="bar-value">' + esc(finding.value) + "</div>" +
+        "</div>"
+      );
+    }).join("");
+
+    panel.innerHTML =
+      '<p class="ewg-metric">' + report.above + " of " + report.tested + " detected contaminants exceed EWG health guidelines</p>" +
+      '<p class="ewg-utility">' + esc(report.utility) + "</p>" +
+      '<a class="ewg-report" href="' + report.ewg + '" target="_blank" rel="noopener noreferrer">View EWG Utility Report</a>' +
+      '<div class="bar-chart" role="img" aria-label="Verified contaminant levels from the EWG utility report">' + bars + "</div>";
+  }
+
+  function renderRemovedPanel() {
+    $("#panel-removed").innerHTML =
+      '<ul class="plain-list">' +
+      "<li><strong>Sediment</strong><span>Targets dirt, sand, and rust at the main line.</span></li>" +
+      "<li><strong>Catalytic carbon</strong><span>Targets chlorine, taste, and smell for every tap.</span></li>" +
+      "<li><strong>Softener</strong><span>Targets hardness minerals that leave scale and spots.</span></li>" +
+      "<li><strong>Reverse osmosis</strong><span>Targets drinking-water contaminants at the kitchen sink.</span></li>" +
+      "</ul>";
+  }
+
+  function renderIncludedPanel() {
+    const sys = SYSTEMS[state.system];
+    const items = sys.includes.concat(INCLUDED_ITEMS).concat([
+      "90-day full-refund removal guarantee",
+    ]);
+    $("#panel-included").innerHTML =
+      '<ul class="plain-list">' +
+      items.map((item) => "<li><strong>" + esc(item) + "</strong></li>").join("") +
+      "</ul>";
+  }
+
+  function renderTabs() {
+    $$(".ewg-tab").forEach((tab) => {
+      const on = tab.dataset.tab === state.tab;
+      tab.classList.toggle("is-selected", on);
+      tab.setAttribute("aria-selected", String(on));
+    });
+    $$(".tab-panel").forEach((panel) => {
+      const on = panel.dataset.panel === state.tab;
+      panel.classList.toggle("is-active", on);
+      panel.hidden = !on;
+    });
+    renderEwgPanel();
+    renderRemovedPanel();
+    renderIncludedPanel();
+  }
+
+  function renderScreen2() {
+    $("#edit-address").textContent = placeLabel(state) + " · " + sourceLabel(state.source) + "   Edit";
+    renderSystems();
+    renderTabs();
+  }
+
+  function summaryHtml(includeVisit) {
+    const sys = SYSTEMS[state.system];
+    return (
+      '<dl class="sum">' +
+      "<div><dt>System</dt><dd>" + esc(sys.name) + "</dd></div>" +
+      "<div><dt>Price</dt><dd>" + esc(sys.priceLabel) + "</dd></div>" +
+      "<div><dt>Home</dt><dd>" + esc(placeLabel(state)) + "</dd></div>" +
+      "<div><dt>Water</dt><dd>" + esc(sourceLabel(state.source)) + "</dd></div>" +
+      "<div><dt>Deposit</dt><dd>" + (state.pay === "deposit" ? "$500 at signing" : "$0 if financed") + "</dd></div>" +
+      "<div><dt>Due today</dt><dd>$0</dd></div>" +
+      (includeVisit ? "<div><dt>Visit</dt><dd>" + esc(state.contact.window) + "</dd></div>" : "") +
+      "</dl>"
+    );
+  }
+
+  function renderScreen3() {
+    $("#edit-system").textContent = SYSTEMS[state.system].name + " · " + SYSTEMS[state.system].priceLabel + "   Edit";
+    $("#order-summary").innerHTML = summaryHtml();
+    $$("[data-pay]").forEach((btn) => {
+      const on = btn.dataset.pay === state.pay;
+      btn.classList.toggle("is-selected", on);
+      btn.setAttribute("aria-checked", String(on));
+    });
+  }
+
+  function planText() {
+    const sys = SYSTEMS[state.system];
+    return [
+      "Sunday Water plan",
+      "Name: " + state.contact.name,
+      "Phone: " + state.contact.phone,
+      "Email: " + state.contact.email,
+      "Home: " + placeLabel(state),
+      "Water: " + sourceLabel(state.source),
+      "System: " + sys.name + " " + sys.priceLabel,
+      "Deposit: " + (state.pay === "deposit" ? "$500 at signing" : "Financing — $0 deposit"),
+      "Due today: $0",
+      "Verification window: " + state.contact.window,
+      "CT HIC.0707727",
+    ].join("\n");
+  }
+
+  function photoMarkup() {
+    return (
+      '<div class="uploads">' +
+      '<div class="upload" data-photo="shutoff">' +
+      '<label class="upload-drop"><input type="file" accept="image/*" hidden><strong>Main shutoff</strong><span>Optional photo</span></label>' +
+      '<div class="upload-preview" hidden><img alt="Main shutoff photo" hidden><button type="button" class="upload-remove">Remove</button></div>' +
+      "</div>" +
+      '<div class="upload" data-photo="wall">' +
+      '<label class="upload-drop"><input type="file" accept="image/*" hidden><strong>Install wall</strong><span>Optional photo</span></label>' +
+      '<div class="upload-preview" hidden><img alt="Install wall photo" hidden><button type="button" class="upload-remove">Remove</button></div>' +
+      "</div>" +
+      "</div>"
+    );
+  }
+
+  function bindPhotos() {
+    $$("#plan-card .upload").forEach((box) => {
+      const key = box.dataset.photo;
+      const input = box.querySelector("input");
+      const drop = box.querySelector(".upload-drop");
+      const prev = box.querySelector(".upload-preview");
+      const img = prev.querySelector("img");
+      input.addEventListener("change", () => {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        if (state.photos[key]) URL.revokeObjectURL(state.photos[key]);
+        state.photos[key] = URL.createObjectURL(file);
+        img.src = state.photos[key];
+        img.hidden = false;
+        prev.hidden = false;
+        drop.hidden = true;
+      });
+      prev.querySelector(".upload-remove").addEventListener("click", () => {
+        if (state.photos[key]) URL.revokeObjectURL(state.photos[key]);
+        state.photos[key] = null;
+        input.value = "";
+        img.removeAttribute("src");
+        img.hidden = true;
+        prev.hidden = true;
+        drop.hidden = false;
+      });
+    });
+  }
+
+  function renderPlan() {
+    const card = $("#plan-card");
+    $("#lock-panel").hidden = true;
+    card.hidden = false;
+    card.innerHTML =
+      "<h2>Your Plan Is Locked</h2>" +
+      '<p class="plan-lede">Silas will reach out to confirm your 10-minute visit.</p>' +
+      summaryHtml(true) +
+      photoMarkup() +
+      '<div class="plan-actions">' +
+      '<button type="button" class="btn btn-ink" id="copy-plan">Copy</button>' +
+      '<button type="button" class="btn btn-ink" id="print-plan">Print</button>' +
+      '<button type="button" class="btn btn-ink" id="edit-plan">Edit</button>' +
+      "</div>";
+    bindPhotos();
+    $("#copy-plan").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(planText()); } catch (_) {}
+    });
+    $("#print-plan").addEventListener("click", () => window.print());
+    $("#edit-plan").addEventListener("click", () => {
+      state.locked = false;
+      card.hidden = true;
+      $("#lock-panel").hidden = false;
+      updateDock();
+      $("#screen3-title").focus();
+    });
+    card.focus();
+  }
+
+  function updateDock() {
+    const mobile = window.matchMedia("(max-width: 899px)").matches;
+    const show = !state.locked && (state.screen === 2 || mobile);
+    dock.classList.toggle("is-visible", show);
+    dock.classList.toggle("is-solo", state.screen === 1);
+    if (state.screen === 1) {
+      dockPrice.textContent = "";
+      dockContinue.textContent = "See System Recommendation";
+    } else if (state.screen === 2) {
+      dockPrice.textContent = SYSTEMS[state.system].priceLabel;
+      dockContinue.textContent = "Continue";
+    } else {
+      dockPrice.textContent = SYSTEMS[state.system].priceLabel;
+      dockContinue.textContent = "Lock My Plan";
+    }
+    if (state.locked) dock.classList.remove("is-visible");
+  }
+
+  function showScreen(next, { back = false, focus = true } = {}) {
+    state.screen = next;
+    $$(".order-screen").forEach((screen) => {
+      const on = Number(screen.dataset.screen) === next;
+      screen.hidden = !on;
+      screen.classList.toggle("is-active", on);
+      screen.classList.toggle("is-back", on && back);
+    });
+    if (next === 2) renderScreen2();
+    if (next === 3) renderScreen3();
+    updateDock();
+    if (live) live.textContent = SCREEN_NAMES[next];
+    if (focus) {
+      const heading = next === 3 && state.locked ? $("#plan-card") : $("#screen" + next + "-title");
+      if (heading) heading.focus();
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function goTo(next, { replace = false } = {}) {
+    const back = next < state.screen;
+    const payload = { sundayScreen: next };
+    if (replace) history.replaceState(payload, "", window.location.href);
+    else history.pushState(payload, "", window.location.href);
+    showScreen(next, { back });
+  }
+
+  function validateHome() {
+    const placeInput = $("#cfg-place");
+    const resolved = resolvePlace(placeInput.value);
+    let ok = true;
+    if (!placeInput.value.trim()) {
+      setError(placeInput, $("#place-error"), "Enter a Connecticut street address, town, or 5-digit ZIP.");
+      ok = false;
+    } else if (!resolved.ok) {
+      setError(placeInput, $("#place-error"), "Enter a Connecticut town or a 5-digit CT ZIP that starts with 06.");
+      ok = false;
+    } else {
+      setError(placeInput, $("#place-error"), "");
+    }
+    if (!state.source) {
+      setError(null, $("#source-error"), "Choose City Water or Private Well.");
+      ok = false;
+    } else {
+      setError(null, $("#source-error"), "");
+    }
+    if (!ok) return false;
+    state.place = placeInput.value.trim();
+    state.town = resolved.town;
+    state.zip = resolved.zip;
+    applyRecommendation();
+    return true;
+  }
+
+  function validateLock() {
+    const name = $("#cfg-name");
+    const phone = $("#cfg-phone");
+    const email = $("#cfg-email");
+    const windowField = $("#cfg-window");
+    let ok = true;
+    if (!name.value.trim()) { setError(name, $("#name-error"), "Enter your full name."); ok = false; }
+    else setError(name, $("#name-error"), "");
+    const digits = phone.value.replace(/\D/g, "");
+    if (digits.length < 10) { setError(phone, $("#phone-error"), "Enter a 10-digit phone number."); ok = false; }
+    else setError(phone, $("#phone-error"), "");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) { setError(email, $("#email-error"), "Enter a valid email."); ok = false; }
+    else setError(email, $("#email-error"), "");
+    if (!windowField.value) { setError(windowField, $("#window-error"), "Choose a verification window."); ok = false; }
+    else setError(windowField, $("#window-error"), "");
+    $("#form-error").hidden = ok;
+    $("#form-error").textContent = ok ? "" : "Check the highlighted fields.";
+    if (!ok) return false;
+    state.contact = {
+      name: name.value.trim(),
+      phone: phone.value.trim(),
+      email: email.value.trim(),
+      window: windowField.value,
+    };
+    return true;
+  }
+
+  function lockPlan() {
+    if (!validateLock()) return;
+    state.locked = true;
+    try { localStorage.setItem("sundayWaterPlan", JSON.stringify({
+      place: state.place,
+      town: state.town,
+      zip: state.zip,
+      source: state.source,
+      system: state.system,
+      pay: state.pay,
+      contact: state.contact,
+    })); } catch (_) {}
+    renderPlan();
+    updateDock();
+    window.scrollTo(0, 0);
+    if (live) live.textContent = "Your Plan Is Locked";
+  }
+
+  $$("[data-source]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.source = btn.dataset.source;
+      $$("[data-source]").forEach((item) => {
+        const on = item === btn;
+        item.classList.toggle("is-selected", on);
+        item.setAttribute("aria-checked", String(on));
+      });
+      setError(null, $("#source-error"), "");
+    });
+  });
+
+  $$(".sys-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      state.system = card.dataset.system;
+      state.userPicked = true;
+      renderSystems();
+      renderIncludedPanel();
+    });
+  });
+
+  $$("[data-pay]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.pay = btn.dataset.pay;
+      renderScreen3();
+    });
+  });
+
+  $$(".ewg-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      state.tab = tab.dataset.tab;
+      renderTabs();
+    });
+  });
+
+  $("#home-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!validateHome()) return;
+    goTo(2);
+  });
+
+  $("#lock-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    lockPlan();
+  });
+
+  $("#edit-address").addEventListener("click", () => {
+    if (history.state && history.state.sundayScreen === 2) history.back();
+    else goTo(1);
+  });
+
+  $("#edit-system").addEventListener("click", () => {
+    if (history.state && history.state.sundayScreen === 3) history.back();
+    else goTo(2);
+  });
+
+  dockContinue.addEventListener("click", () => {
+    if (state.screen === 1) {
+      if (!validateHome()) return;
+      goTo(2);
+      return;
+    }
+    if (state.screen === 2) {
+      goTo(3);
+      return;
+    }
+    lockPlan();
+  });
+
+  window.addEventListener("popstate", (event) => {
+    const next = event.state && event.state.sundayScreen ? event.state.sundayScreen : 1;
+    if (next < 3) state.locked = false;
+    if (next === 3 && !state.locked) $("#lock-panel").hidden = false;
+    showScreen(next, { back: next < state.screen });
+  });
+
+  window.addEventListener("resize", updateDock);
+
+  history.replaceState({ sundayScreen: 1 }, "", window.location.href);
+  showScreen(1, { focus: false });
+  return state;
+}

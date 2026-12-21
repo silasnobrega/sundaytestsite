@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Build your water system | Sunday Water</title>
+  <meta name="description" content="Enter your Connecticut address, see your water data, and lock a Sunday Water system at a set installed price.">
+  <meta name="theme-color" content="#4a7c6c">
+  <link rel="icon" href="/assets/img/icon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="page-order">
+  <a class="skip" href="#configure">Skip to content</a>
+
+  <header class="order-nav">
+    <a class="order-brand" href="/" aria-label="Sunday Water home">
+      <img src="/assets/img/logo.png" alt="Sunday Water" width="260" height="119">
+    </a>
+    <div class="order-nav-actions">
+      <a href="/">Back to Learn</a>
+      <a href="tel:+14752414486">475-241-4486</a>
+    </div>
+  </header>
+
+  <p class="sr-only" id="order-live" aria-live="polite"></p>
+
+  <main class="order-main" id="configure">
+    <section class="order-screen is-active" data-screen="1" aria-labelledby="screen1-title">
+      <div class="order-grid">
+        <div class="order-stage">
+          <img src="/assets/img/tank-laundry.webp" alt="A whole-home filtration tank and brine tank in a sunlit laundry room">
+        </div>
+        <div class="order-rail">
+          <h1 id="screen1-title" tabindex="-1">Your Home Water System</h1>
+          <p class="order-sub">Enter your Connecticut address to see your water data and the system that fits.</p>
+          <form id="home-form" novalidate>
+            <label class="field">
+              <span>Home Address</span>
+              <input id="cfg-place" name="place" type="text" list="cfg-towns" autocomplete="street-address" placeholder="24 Main Street, Berlin or 06037">
+              <em class="field-error" id="place-error" hidden></em>
+            </label>
+            <datalist id="cfg-towns"></datalist>
+            <p class="field-label" id="source-label">Water source</p>
+            <div class="seg" role="radiogroup" aria-labelledby="source-label">
+              <button type="button" data-source="city" role="radio" aria-checked="false">City Water</button>
+              <button type="button" data-source="well" role="radio" aria-checked="false">Private Well</button>
+            </div>
+            <em class="field-error" id="source-error" hidden></em>
+            <button class="btn btn-ink btn-block" type="submit">See System Recommendation</button>
+            <p class="fine rail-fine">Free 10-minute kitchen-sink test included. $0 due today.</p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="order-screen" data-screen="2" aria-labelledby="screen2-title" hidden>
+      <div class="order-grid">
+        <div class="order-stage stage-plain">
+          <div class="ewg-tabs" role="tablist" aria-label="Water details">
+            <button type="button" class="ewg-tab is-selected" role="tab" id="tab-ewg" data-tab="ewg" aria-selected="true" aria-controls="panel-ewg">Your EWG Water</button>
+            <button type="button" class="ewg-tab" role="tab" id="tab-removed" data-tab="removed" aria-selected="false" aria-controls="panel-removed">What's Removed</button>
+            <button type="button" class="ewg-tab" role="tab" id="tab-included" data-tab="included" aria-selected="false" aria-controls="panel-included">What's Included</button>
+          </div>
+          <div class="tab-panel is-active" id="panel-ewg" data-panel="ewg" role="tabpanel" aria-labelledby="tab-ewg"></div>
+          <div class="tab-panel" id="panel-removed" data-panel="removed" role="tabpanel" aria-labelledby="tab-removed" hidden></div>
+          <div class="tab-panel" id="panel-included" data-panel="included" role="tabpanel" aria-labelledby="tab-included" hidden></div>
+        </div>
+        <div class="order-rail">
+          <h1 id="screen2-title" tabindex="-1">Your Recommended System</h1>
+          <p class="edit-line"><button type="button" id="edit-address"></button></p>
+          <p class="callout">$0 due today · Free 10-min sink test included</p>
+          <div class="systems-pick" role="radiogroup" aria-label="System">
+            <button type="button" class="sys-card" data-system="whole" role="radio" aria-checked="false">
+              <span class="sys-top"><strong>Whole Home</strong><b>$4,795</b></span>
+              <span class="sys-sub">Sediment, carbon and softener, plus RO.</span>
+              <span class="rec-tag" data-tag="whole"></span>
+            </button>
+            <button type="button" class="sys-card" data-system="carbon" role="radio" aria-checked="false">
+              <span class="sys-top"><strong>Carbon + RO</strong><b>$3,495</b></span>
+              <span class="sys-sub">Catalytic carbon for every tap, plus RO.</span>
+              <span class="rec-tag" data-tag="carbon"></span>
+            </button>
+            <button type="button" class="sys-card" data-system="softener" role="radio" aria-checked="false">
+              <span class="sys-top"><strong>Softener + RO</strong><b>$3,295</b></span>
+              <span class="sys-sub">Soft water and scale protection, plus RO.</span>
+              <span class="rec-tag" data-tag="softener"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="order-screen" data-screen="3" aria-labelledby="screen3-title" hidden>
+      <div class="order-grid">
+        <div class="order-stage">
+          <img src="/assets/img/kitchen-island.webp" alt="A sunlit kitchen island with a stainless faucet and a glass of water">
+        </div>
+        <div class="order-rail">
+          <div id="lock-panel">
+            <h1 id="screen3-title" tabindex="-1">Lock Your Plan</h1>
+            <p class="edit-line"><button type="button" id="edit-system"></button></p>
+            <div class="summary" id="order-summary"></div>
+            <p class="field-label" id="pay-label">Deposit</p>
+            <div class="seg" role="radiogroup" aria-labelledby="pay-label">
+              <button type="button" class="is-selected" data-pay="deposit" role="radio" aria-checked="true">$500 deposit at signing</button>
+              <button type="button" data-pay="finance" role="radio" aria-checked="false">Financing — $0 deposit</button>
+            </div>
+            <form id="lock-form" novalidate>
+              <div class="fields">
+                <label class="field"><span>Full name</span><input id="cfg-name" name="name" type="text" autocomplete="name"><em class="field-error" id="name-error" hidden></em></label>
+                <label class="field"><span>Phone</span><input id="cfg-phone" name="phone" type="tel" autocomplete="tel" placeholder="(860) 555-0123"><em class="field-error" id="phone-error" hidden></em></label>
+                <label class="field field-wide"><span>Email</span><input id="cfg-email" name="email" type="email" autocomplete="email"><em class="field-error" id="email-error" hidden></em></label>
+                <label class="field field-wide"><span>10-minute verification window</span>
+                  <select id="cfg-window" name="window">
+                    <option value="">Choose a window</option>
+                    <option>Weekday morning (8–11 AM)</option>
+                    <option>Weekday midday (11 AM–2 PM)</option>
+                    <option>Weekday afternoon (2–5 PM)</option>
+                    <option>Weekday evening (5–8 PM)</option>
+                    <option>Saturday (9 AM–3 PM)</option>
+                  </select>
+                  <em class="field-error" id="window-error" hidden></em>
+                </label>
+              </div>
+              <p class="form-error" id="form-error" role="alert" hidden></p>
+              <button class="btn btn-ink btn-block" type="submit">Lock My Plan</button>
+              <p class="fine rail-fine">CT HIC.0707727</p>
+            </form>
+          </div>
+          <div class="plan-card" id="plan-card" tabindex="-1" hidden></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="order-dock" id="order-dock">
+    <strong id="dock-price">$4,795</strong>
+    <button type="button" class="btn btn-ink" id="dock-continue">Continue</button>
+  </div>
+
+  <script type="module" src="/main.js"></script>
+</body>
+</html>
