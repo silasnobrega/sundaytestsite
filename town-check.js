@@ -1,6 +1,8 @@
 import { SUNDAY_WATER } from "./water-data.js";
 import { EWG_STATE_URL } from "./ewg-data.js";
-import { recommend, reportFor, resolvePlace, saveStart, utilitiesFor } from "./configurator.js";
+import { initAddressSuggest, usualSource } from "./address-suggest.js";
+import { reportFor, resolvePlace, saveStart, utilitiesFor } from "./configurator.js";
+import { reasonFor, recommend } from "./recommend.js";
 import { esc, reportHtml, utilityHtml } from "./water-report.js";
 
 const EXAMPLE_TOWN = "Berlin";
@@ -9,7 +11,8 @@ function matchHtml(source) {
   const system = SUNDAY_WATER.systems[recommend(source)];
   return (
     '<div class="town-match"><p><span>Your match</span><strong>' + esc(system.name) + " · " + esc(system.priceLabel) + "</strong></p>" +
-    '<a class="btn btn-ink" href="/order" data-continue>Continue</a></div>'
+    '<a class="btn btn-ink" href="/order" data-continue>Continue</a>' +
+    '<p class="town-why">' + esc(reasonFor(source).join(" ")) + ' Not ready to choose? <a href="/water-test" data-continue>Book a free water test</a>.</p></div>'
   );
 }
 
@@ -45,13 +48,6 @@ export function initTownCheck() {
   let picked = false;
   let shown = null;
 
-  const list = form.querySelector("#town-list");
-  Object.keys(SUNDAY_WATER.towns).sort().forEach((town) => {
-    const option = document.createElement("option");
-    option.value = town + ", CT";
-    list.appendChild(option);
-  });
-
   function setSource(next) {
     source = next;
     buttons.forEach((btn) => {
@@ -60,6 +56,23 @@ export function initTownCheck() {
       btn.setAttribute("aria-pressed", String(on));
     });
   }
+
+  // Until the visitor chooses, start from how most homes in the town get their water.
+  function guessSource(town) {
+    if (!picked) setSource(usualSource(town) || "city");
+  }
+
+  function setError(message) {
+    error.hidden = !message;
+    error.textContent = message;
+    input.classList.toggle("is-invalid", Boolean(message));
+    input.setAttribute("aria-invalid", String(Boolean(message)));
+  }
+
+  const address = initAddressSuggest(input, (text) => {
+    setError("");
+    guessSource(resolvePlace(text).town);
+  });
 
   function render() {
     panel.innerHTML = resultHtml(shown.town ? shown.town + ", CT" : shown.zip, shown.town, source);
@@ -77,19 +90,13 @@ export function initTownCheck() {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const place = resolvePlace(input.value);
-    error.hidden = place.ok;
-    error.textContent = place.ok ? "" : "Enter a Connecticut address, town, or 5-digit ZIP that starts with 06.";
-    input.classList.toggle("is-invalid", !place.ok);
-    input.setAttribute("aria-invalid", String(!place.ok));
+    setError(place.ok ? "" : "Pick your address from the list, or add your Connecticut town or ZIP.");
     if (!place.ok) {
       input.focus();
+      address.suggest();
       return;
     }
-    // Until the visitor chooses, start from how most homes in the town get their water.
-    if (!picked) {
-      const town = SUNDAY_WATER.towns[place.town];
-      setSource(town && town.water === "well" ? "well" : "city");
-    }
+    guessSource(place.town);
     shown = { ...place, text: input.value.trim() };
     render();
     panel.focus({ preventScroll: true });
