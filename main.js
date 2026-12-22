@@ -1,4 +1,5 @@
 import { initConfigurator } from "./configurator.js";
+import { initTownCheck } from "./town-check.js";
 
 const video = document.querySelector(".hero-video");
 const toggle = document.querySelector(".nav-toggle");
@@ -83,4 +84,5 @@ if (revealItems.length) {
   }
 }
 
+initTownCheck();
 if (document.querySelector("#configure")) initConfigurator();

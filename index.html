@@ -100,18 +100,21 @@
     <div class="wrap band-copy">
       <h2 data-reveal>Three systems. Three prices.</h2>
       <p class="band-lede" data-reveal>All-in and installed by licensed Connecticut plumbers.</p>
-      <div class="cols">
+      <div class="cols cols-systems">
         <article data-reveal>
+          <div class="sys-pics"><img class="tank" src="/assets/img/essential.webp" alt="" width="145" height="520" loading="lazy"><img class="tank" src="/assets/img/soft.webp" alt="" width="264" height="520" loading="lazy"><img class="ro" src="/assets/img/ro-unit.webp" alt="" width="453" height="420" loading="lazy"></div>
           <h3><a class="col-link" href="/order?system=whole">Whole Home</a></h3>
           <p class="col-price">$4,795</p>
           <p>Sediment, carbon and softener, plus RO.</p>
         </article>
         <article data-reveal>
+          <div class="sys-pics"><img class="tank" src="/assets/img/essential.webp" alt="" width="145" height="520" loading="lazy"><img class="ro" src="/assets/img/ro-unit.webp" alt="" width="453" height="420" loading="lazy"></div>
           <h3><a class="col-link" href="/order?system=carbon">Carbon + RO</a></h3>
           <p class="col-price">$3,495</p>
           <p>Catalytic carbon for every tap, plus RO.</p>
         </article>
         <article data-reveal>
+          <div class="sys-pics"><img class="tank" src="/assets/img/soft.webp" alt="" width="264" height="520" loading="lazy"><img class="ro" src="/assets/img/ro-unit.webp" alt="" width="453" height="420" loading="lazy"></div>
           <h3><a class="col-link" href="/order?system=softener">Softener + RO</a></h3>
           <p class="col-price">$3,295</p>
           <p>Soft water and scale protection, plus RO.</p>
@@ -129,7 +132,7 @@
     <div class="wrap band-copy">
       <h2 data-reveal>Built for Connecticut water</h2>
       <p class="band-lede" data-reveal>Well or city, every home starts with clean water at the tap.</p>
-      <div class="cols">
+      <div class="cols cols-plain">
         <article data-reveal>
           <h3>Well &amp; City</h3>
           <p>Serving every town in Connecticut.</p>
@@ -147,10 +150,26 @@
   </section>
 
   <section class="band" id="water-data">
-    <div class="wrap band-copy">
-      <h2 data-reveal>See your town's water data</h2>
-      <p class="band-lede" data-reveal>Enter your address to see your utility's public EWG Tap Water Database results and a system match.</p>
-      <p class="band-action" data-reveal><a class="btn btn-ink" href="/order">See System Recommendation</a></p>
+    <div class="wrap band-copy split">
+      <div data-reveal>
+        <h2>See your town's water data</h2>
+        <p class="band-lede">Enter your address to see your utility's public EWG Tap Water Database results and a system match.</p>
+        <form class="town-form" id="town-form" novalidate>
+          <label class="field">
+            <span>Home Address</span>
+            <input id="town-place" name="place" type="text" list="town-list" autocomplete="street-address" placeholder="24 Main Street, Berlin or 06037" aria-describedby="town-error">
+            <em class="field-error" id="town-error" role="alert" hidden></em>
+          </label>
+          <datalist id="town-list"></datalist>
+          <p class="field-label" id="town-source-label">Water source</p>
+          <div class="seg" role="group" aria-labelledby="town-source-label">
+            <button type="button" class="is-selected" data-town-source="city" aria-pressed="true">City Water</button>
+            <button type="button" data-town-source="well" aria-pressed="false">Private Well</button>
+          </div>
+          <button class="btn btn-ink" type="submit">See My Water</button>
+        </form>
+      </div>
+      <div class="town-result" id="town-result" tabindex="-1" role="region" aria-label="Water data" data-reveal></div>
     </div>
   </section>
 
@@ -158,26 +177,48 @@
     <div class="wrap band-copy">
       <h2 data-reveal>A free 10-minute sink test</h2>
       <p class="band-lede" data-reveal>We check hardness, iron, chlorine and more at your kitchen sink. You keep the written results.</p>
+      <div class="split split-test">
+        <img class="test-photo" src="/assets/img/test.webp" alt="A water sample being tested in a glass beside a kitchen sink, with a color chart" width="1000" height="563" loading="lazy" data-reveal>
+        <div class="test-card" data-reveal>
+          <p class="test-head"><strong>Kitchen-sink results</strong><span>Example</span></p>
+          <div class="test-row">
+            <p class="test-top"><span>Hardness</span><strong>9 <small>grains per gallon</small></strong></p>
+            <div class="test-scale" aria-hidden="true"><i style="left:60%"></i></div>
+            <p class="test-note">Hard water. Expect scale and spots.</p>
+          </div>
+          <div class="test-row">
+            <p class="test-top"><span>Iron</span><strong>0.1 <small>ppm</small></strong></p>
+            <div class="test-scale" aria-hidden="true"><i style="left:10%"></i></div>
+            <p class="test-note">Below 0.3 ppm, where staining and metallic taste start.</p>
+          </div>
+          <div class="test-row">
+            <p class="test-top"><span>Chlorine</span><strong>0.8 <small>ppm</small></strong></p>
+            <div class="test-scale" aria-hidden="true"><i style="left:20%"></i></div>
+            <p class="test-note">Within the 4 ppm federal limit. You may still taste it.</p>
+          </div>
+          <p class="fine">Example numbers only. Yours come from your own tap.</p>
+        </div>
+      </div>
     </div>
   </section>
 
   <section class="band" id="process">
     <div class="wrap band-copy">
       <h2 data-reveal>How it works</h2>
-      <div class="cols">
-        <article data-reveal>
+      <ol class="steps">
+        <li data-reveal>
           <h3>Build online</h3>
           <p>See your system and price.</p>
-        </article>
-        <article data-reveal>
+        </li>
+        <li data-reveal>
           <h3>Sink test</h3>
           <p>A free 10-minute check confirms the fit.</p>
-        </article>
-        <article data-reveal>
+        </li>
+        <li data-reveal>
           <h3>Installed &amp; retested</h3>
           <p>A licensed plumber installs, then we retest.</p>
-        </article>
-      </div>
+        </li>
+      </ol>
     </div>
   </section>
 

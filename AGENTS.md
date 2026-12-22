@@ -8,9 +8,9 @@ After every UI change, compare the result to https://www.tesla.com/solarpanels b
 - Buttons are **40×200, 4px radius**, no outline. Primary is a solid brand fill. Secondary is solid white. Never a dark glass chip on the video.
 - Mid-page photos are **inset 48px with 8px radius**. Only the hero (and Tesla’s closing install band) go full-bleed. **Never put text, badges, or buttons on Silas’s photos.**
 - H2 is **48/56, weight 500**. Body is **20/28**. Copy is **left-aligned** in a ~1104px column, 48px under the photo.
-- Three-up features sit in quiet **#f4f4f4 tiles, 8px radius**.
+- Color is Sunday Water's, not Tesla's (user decision): use `--mint-soft`, `--mint`, `--sage` and `--ink` for tiles and bands, not gray or black. Tiles keep an 8px radius. Avoid repeating the same three-tile row.
 - Sticky product bar is **48px, #f4f4f4, no shadow**.
-- Specs are a **black band** with gray labels and white values.
+- Specs are a **dark green (`--ink`) band** with muted green labels and white values.
 - Vertical rhythm is generous (~150–220px).
 
 ## Frozen Sunday Water rules
