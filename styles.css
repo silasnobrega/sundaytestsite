@@ -42,7 +42,7 @@ p { line-height: 24px; }
 .text-link { display: inline-flex; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: 500 16px/24px "Plus Jakarta Sans", system-ui, sans-serif; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
 
 .nav { position: absolute; inset: 0 0 auto; z-index: 30; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; height: var(--nav-h); padding: 0 var(--pad); }
-.brand img { width: 96px; height: auto; }
+.brand img { width: 112px; height: auto; }
 .nav-links { display: flex; gap: 20px; }
 .nav-links a { color: var(--white); text-decoration: none; font-size: 14px; font-weight: 500; padding: 8px 0; }
 .nav-links a:hover { color: rgba(255,255,255,.72); }
@@ -76,7 +76,7 @@ p { line-height: 24px; }
 .subnav { position: fixed; top: 0; left: 0; right: 0; z-index: 40; height: var(--sub-h); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 24px; padding: 0 var(--pad); background: #f4f4f4; opacity: 0; transform: translateY(-8px); pointer-events: none; transition: opacity .25s ease, transform .25s ease; }
 .subnav.is-visible { opacity: 1; transform: none; pointer-events: auto; }
 .subnav-brand { display: inline-flex; align-items: center; text-decoration: none; }
-.subnav-brand img { width: 72px; height: auto; max-height: 32px; object-fit: contain; }
+.subnav-brand img { width: 88px; height: auto; max-height: 42px; object-fit: contain; }
 .subnav-links { display: flex; justify-content: center; gap: 20px; }
 .subnav-links a { text-decoration: none; font-size: 14px; font-weight: 500; padding: 8px 0; color: var(--ink); }
 .subnav-links a:hover { color: #5c5e62; }
@@ -181,6 +181,7 @@ p { line-height: 24px; }
 .town-key .is-above::before { background: var(--sage); }
 .town-findings { margin: 24px 0 0; }
 .town-findings div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 20px; }
+.town-findings small { color: #5c5e62; font-size: 13px; }
 .town-findings dd { margin: 0; font-weight: 600; white-space: nowrap; }
 .town-source { margin: 16px 0 0; color: #5c5e62; font-size: 13px; line-height: 20px; }
 .town-match { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px; padding: 16px; border-radius: 8px; background: var(--mint-soft); }
@@ -211,7 +212,7 @@ p { line-height: 24px; }
 
 .order-nav { position: sticky; top: 0; z-index: 30; height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 48px; background: #f4f4f4; }
 .order-brand { display: inline-flex; align-items: center; background: transparent; padding: 0; border-radius: 0; text-decoration: none; }
-.order-brand img { width: 72px; height: auto; max-height: 32px; object-fit: contain; }
+.order-brand img { width: 88px; height: auto; max-height: 42px; object-fit: contain; }
 .order-nav-actions { display: flex; align-items: center; gap: 24px; }
 .order-nav-actions a { text-decoration: none; font-size: 14px; font-weight: 500; color: var(--ink); }
 
@@ -303,7 +304,6 @@ p { line-height: 24px; }
   .hero-copy h1 { font-size: 32px; line-height: 40px; }
   .lede { font-size: 16px; line-height: 24px; }
   .subnav { grid-template-columns: 1fr auto; gap: 12px; }
-  .subnav-brand img { width: 78px; }
   .subnav-links { display: none; }
   .wrap { width: calc(100% - 48px); }
   .band { padding: 48px 0 96px; }
@@ -314,6 +314,14 @@ p { line-height: 24px; }
   .band h2 { font-size: 32px; line-height: 40px; }
   .band-lede { font-size: 16px; line-height: 24px; }
   .cols { grid-template-columns: 1fr; gap: 12px; margin-top: 32px; }
+  /* Prices swipe sideways, edge to edge, with the next card peeking in */
+  .cols-systems { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(300px, 82%); margin-inline: -24px; padding: 4px 24px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 24px; scrollbar-width: none; }
+  .cols-systems::-webkit-scrollbar { display: none; }
+  .cols-systems article { scroll-snap-align: start; }
+  .cols-systems [data-reveal] { opacity: 1; transform: none; }
+  .sys-pics { gap: 8px; height: 216px; margin-inline: -16px; }
+  .sys-pics .tank { height: 156px; }
+  .sys-pics .ro { height: 72px; }
   .spec-list { grid-template-columns: 1fr; gap: 28px; }
   #connecticut { padding-top: 24px; }
   #water-data { padding: 72px 0; }
@@ -329,7 +337,6 @@ p { line-height: 24px; }
   .steps li:not(:last-child)::after { top: 56px; bottom: 0; left: 27px; right: auto; width: 2px; height: auto; }
   .band-close h2 { font-size: 36px; line-height: 44px; }
   .order-nav { padding: 0 24px; }
-  .order-brand img { width: 78px; }
   .order-nav-actions { gap: 16px; }
   .order-nav-actions a { white-space: nowrap; font-size: 13px; }
   .order-grid { grid-template-columns: 1fr; gap: 24px; padding: 16px 24px 140px; }
