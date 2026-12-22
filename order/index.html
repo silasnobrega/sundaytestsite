@@ -35,7 +35,26 @@
         </div>
         <div class="order-rail">
           <h1 id="screen1-title" tabindex="-1">Your Home Water System</h1>
-          <p class="order-sub">Enter your Connecticut address to see your water data and the system that fits.</p>
+          <p class="order-sub">Three systems, each at one installed price.</p>
+          <div class="systems-pick pick-first" role="radiogroup" aria-label="Choose a system">
+            <button type="button" class="sys-card" data-system="whole" role="radio" aria-checked="false">
+              <span class="sys-top"><strong>Whole Home</strong><b>$4,795</b></span>
+              <span class="sys-sub">Sediment, carbon and softener, plus RO.</span>
+              <span class="rec-tag" data-tag="whole"></span>
+            </button>
+            <button type="button" class="sys-card" data-system="carbon" role="radio" aria-checked="false">
+              <span class="sys-top"><strong>Carbon + RO</strong><b>$3,495</b></span>
+              <span class="sys-sub">Catalytic carbon for every tap, plus RO.</span>
+              <span class="rec-tag" data-tag="carbon"></span>
+            </button>
+            <button type="button" class="sys-card" data-system="softener" role="radio" aria-checked="false">
+              <span class="sys-top"><strong>Softener + RO</strong><b>$3,295</b></span>
+              <span class="sys-sub">Soft water and scale protection, plus RO.</span>
+              <span class="rec-tag" data-tag="softener"></span>
+            </button>
+          </div>
+          <p class="fine pick-hint">Not sure? Skip this and we'll suggest one from your water source.</p>
+          <h2 class="rail-head">Home Details</h2>
           <form id="home-form" novalidate>
             <label class="field">
               <span>Home Address</span>

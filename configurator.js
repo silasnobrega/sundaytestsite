@@ -81,7 +81,7 @@ export function initConfigurator() {
     zip: null,
     source: null,
     system: urlSystem || "carbon",
-    recommended: "carbon",
+    recommended: null,
     userPicked: Boolean(urlSystem),
     pay: "deposit",
     tab: "ewg",
@@ -123,7 +123,7 @@ export function initConfigurator() {
 
   function renderSystems() {
     $$(".sys-card").forEach((card) => {
-      const on = card.dataset.system === state.system;
+      const on = card.dataset.system === state.system && Boolean(state.userPicked || state.recommended);
       card.classList.toggle("is-selected", on);
       card.setAttribute("aria-checked", String(on));
       const tag = card.querySelector("[data-tag]");
@@ -356,6 +356,7 @@ export function initConfigurator() {
       screen.classList.toggle("is-active", on);
       screen.classList.toggle("is-back", on && back);
     });
+    if (next === 1) renderSystems();
     if (next === 2) renderScreen2();
     if (next === 3) renderScreen3();
     updateDock();

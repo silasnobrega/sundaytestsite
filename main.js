@@ -83,4 +83,32 @@ if (revealItems.length) {
   }
 }
 
+// Photos open up as they enter, then drift slowly inside their frame.
+const frames = [...document.querySelectorAll("[data-photo-motion]")];
+if (frames.length && !reduceMotion) {
+  let queued = false;
+  const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+  const moveFrames = () => {
+    queued = false;
+    const vh = window.innerHeight;
+    const boxes = frames.map((frame) => frame.getBoundingClientRect());
+    boxes.forEach((box, i) => {
+      if (box.bottom < -200 || box.top > vh + 200) return;
+      const entered = clamp((vh - box.top) / (vh * 0.7), 0, 1);
+      const open = 1 - Math.pow(1 - entered, 3);
+      const drift = clamp((box.top + box.height / 2 - vh / 2) / ((vh + box.height) / 2), -1, 1);
+      frames[i].style.setProperty("--open", open.toFixed(4));
+      frames[i].style.setProperty("--drift", (-drift).toFixed(4));
+    });
+  };
+  const queueFrames = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(moveFrames);
+  };
+  moveFrames();
+  window.addEventListener("scroll", queueFrames, { passive: true });
+  window.addEventListener("resize", queueFrames);
+}
+
 if (document.querySelector("#configure")) initConfigurator();
