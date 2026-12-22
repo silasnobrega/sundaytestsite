@@ -1,5 +1,6 @@
 import { SUNDAY_WATER, INCLUDED_ITEMS } from "./water-data.js";
 import { CT_ZIPS, EWG_STATE_URL } from "./ewg-data.js";
+import { PLAN_EMAIL, sendPlan } from "./plan-delivery.js";
 
 const SYSTEMS = SUNDAY_WATER.systems;
 const TOWNS = Object.keys(SUNDAY_WATER.towns).sort((a, b) => b.length - a.length);
@@ -14,10 +15,19 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 export function findTown(input) {
   const text = " " + String(input || "").toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ") + " ";
   if (!text.trim()) return null;
+  // The town comes last in an address, so "5 Washington St, Hartford" is Hartford.
+  // TOWNS is longest first, so "West Hartford" wins over "Hartford" on a tie.
+  let best = null;
+  let bestEnd = -1;
   for (const town of TOWNS) {
-    if (text.includes(" " + town.toLowerCase() + " ")) return town;
+    const name = " " + town.toLowerCase() + " ";
+    const at = text.lastIndexOf(name);
+    if (at !== -1 && at + name.length > bestEnd) {
+      best = town;
+      bestEnd = at + name.length;
+    }
   }
-  return null;
+  return best;
 }
 
 export function findZip(input) {
@@ -27,7 +37,7 @@ export function findZip(input) {
 
 export function resolvePlace(input) {
   const zip = findZip(input);
-  const town = findTown(input) || (zip && CT_ZIPS[zip]) || null;
+  const town = (zip && CT_ZIPS[zip]) || findTown(input);
   return { town, zip, ok: Boolean(town || zip) };
 }
 
@@ -87,8 +97,9 @@ export function initConfigurator() {
     tab: "ewg",
     locked: false,
     contact: { name: "", phone: "", email: "", window: "" },
-    photos: { shutoff: null, wall: null },
   };
+  let sending = false;
+  let lastSent = null;
 
   const dl = $("#cfg-towns");
   Object.keys(SUNDAY_WATER.towns).sort().forEach((town) => {
@@ -240,65 +251,29 @@ export function initConfigurator() {
     });
   }
 
-  function planText() {
+  function planFields() {
     const sys = SYSTEMS[state.system];
-    return [
-      "Sunday Water plan",
-      "Name: " + state.contact.name,
-      "Phone: " + state.contact.phone,
-      "Email: " + state.contact.email,
-      "Home: " + placeLabel(state),
-      "Water: " + sourceLabel(state.source),
-      "System: " + sys.name + " " + sys.priceLabel,
-      "Deposit: " + (state.pay === "deposit" ? "$500 at signing" : "Financing — $0 deposit"),
-      "Due today: $0",
-      "Verification window: " + state.contact.window,
-      "CT HIC.0707727",
-    ].join("\n");
+    return {
+      Name: state.contact.name,
+      Phone: state.contact.phone,
+      Email: state.contact.email,
+      Address: state.place,
+      Town: placeLabel(state),
+      Water: sourceLabel(state.source),
+      System: sys.name + " " + sys.priceLabel,
+      Deposit: state.pay === "deposit" ? "$500 at signing" : "Financing — $0 deposit",
+      "Due today": "$0",
+      "Verification window": state.contact.window,
+    };
   }
 
-  function photoMarkup() {
-    return (
-      '<div class="uploads">' +
-      '<div class="upload" data-photo="shutoff">' +
-      '<label class="upload-drop"><input type="file" accept="image/*" hidden><strong>Main shutoff</strong><span>Optional photo</span></label>' +
-      '<div class="upload-preview" hidden><img alt="Main shutoff photo" hidden><button type="button" class="upload-remove">Remove</button></div>' +
-      "</div>" +
-      '<div class="upload" data-photo="wall">' +
-      '<label class="upload-drop"><input type="file" accept="image/*" hidden><strong>Install wall</strong><span>Optional photo</span></label>' +
-      '<div class="upload-preview" hidden><img alt="Install wall photo" hidden><button type="button" class="upload-remove">Remove</button></div>' +
-      "</div>" +
-      "</div>"
-    );
+  function planText() {
+    const lines = Object.entries(planFields()).map(([label, value]) => label + ": " + value);
+    return ["Sunday Water plan", ...lines, "CT HIC.0707727"].join("\n");
   }
 
-  function bindPhotos() {
-    $$("#plan-card .upload").forEach((box) => {
-      const key = box.dataset.photo;
-      const input = box.querySelector("input");
-      const drop = box.querySelector(".upload-drop");
-      const prev = box.querySelector(".upload-preview");
-      const img = prev.querySelector("img");
-      input.addEventListener("change", () => {
-        const file = input.files && input.files[0];
-        if (!file) return;
-        if (state.photos[key]) URL.revokeObjectURL(state.photos[key]);
-        state.photos[key] = URL.createObjectURL(file);
-        img.src = state.photos[key];
-        img.hidden = false;
-        prev.hidden = false;
-        drop.hidden = true;
-      });
-      prev.querySelector(".upload-remove").addEventListener("click", () => {
-        if (state.photos[key]) URL.revokeObjectURL(state.photos[key]);
-        state.photos[key] = null;
-        input.value = "";
-        img.removeAttribute("src");
-        img.hidden = true;
-        prev.hidden = true;
-        drop.hidden = false;
-      });
-    });
+  function mailtoHref(subject, body) {
+    return "mailto:" + PLAN_EMAIL + "?subject=" + encodeURIComponent(subject) + (body ? "&body=" + encodeURIComponent(body) : "");
   }
 
   function renderPlan() {
@@ -309,15 +284,20 @@ export function initConfigurator() {
       "<h2>Your Plan Is Locked</h2>" +
       '<p class="plan-lede">Silas will reach out to confirm your 10-minute visit.</p>' +
       summaryHtml(true) +
-      photoMarkup() +
+      '<p class="fine">Have photos of your main shutoff or install wall? <a href="' +
+      esc(mailtoHref("Photos for my Sunday Water plan")) + '">Email them to Silas</a>.</p>' +
       '<div class="plan-actions">' +
       '<button type="button" class="btn btn-ink" id="copy-plan">Copy</button>' +
       '<button type="button" class="btn btn-ink" id="print-plan">Print</button>' +
       '<button type="button" class="btn btn-ink" id="edit-plan">Edit</button>' +
       "</div>";
-    bindPhotos();
-    $("#copy-plan").addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(planText()); } catch (_) {}
+    $("#copy-plan").addEventListener("click", async (event) => {
+      const btn = event.currentTarget;
+      let label = "Copied";
+      try { await navigator.clipboard.writeText(planText()); } catch (_) { label = "Couldn't copy"; }
+      btn.textContent = label;
+      if (live) live.textContent = label;
+      setTimeout(() => { btn.textContent = "Copy"; }, 2000);
     });
     $("#print-plan").addEventListener("click", () => window.print());
     $("#edit-plan").addEventListener("click", () => {
@@ -429,9 +409,26 @@ export function initConfigurator() {
     return true;
   }
 
-  function lockPlan() {
-    if (!validateLock()) return;
-    state.locked = true;
+  function setSending(on) {
+    sending = on;
+    [dockContinue, $("#lock-form button[type=submit]")].forEach((btn) => {
+      btn.disabled = on;
+      btn.textContent = on ? "Sending…" : "Lock My Plan";
+    });
+    if (on && live) live.textContent = "Sending your plan";
+  }
+
+  function showSendError() {
+    const box = $("#form-error");
+    box.innerHTML =
+      "Your plan didn't send. Try again, call <a href=\"tel:+14752414486\">475-241-4486</a>, or " +
+      '<a href="' + esc(mailtoHref("My Sunday Water plan", planText())) + '">email it to Silas</a>.';
+    box.hidden = false;
+    box.scrollIntoView({ block: "center" });
+  }
+
+  async function lockPlan() {
+    if (sending || !validateLock()) return;
     try { localStorage.setItem("sundayWaterPlan", JSON.stringify({
       place: state.place,
       town: state.town,
@@ -441,6 +438,25 @@ export function initConfigurator() {
       pay: state.pay,
       contact: state.contact,
     })); } catch (_) {}
+    const text = planText();
+    // Reopening a plan and locking it unchanged should not email Silas twice.
+    if (text !== lastSent) {
+      setSending(true);
+      try {
+        await sendPlan({
+          subject: (lastSent ? "Updated plan: " : "New plan: ") + state.contact.name + ", " + SYSTEMS[state.system].name,
+          replyTo: state.contact.email,
+          fields: planFields(),
+        });
+        lastSent = text;
+      } catch (_) {
+        showSendError();
+        return;
+      } finally {
+        setSending(false);
+      }
+    }
+    state.locked = true;
     renderPlan();
     updateDock();
     window.scrollTo(0, 0);
@@ -517,9 +533,17 @@ export function initConfigurator() {
   });
 
   window.addEventListener("popstate", (event) => {
+    // Stay put until the plan has sent, so the choices on screen match the email.
+    if (sending) {
+      history.pushState({ sundayScreen: 3 }, "", window.location.href);
+      return;
+    }
     const next = event.state && event.state.sundayScreen ? event.state.sundayScreen : 1;
     if (next < 3) state.locked = false;
-    if (next === 3 && !state.locked) $("#lock-panel").hidden = false;
+    if (!state.locked) {
+      $("#lock-panel").hidden = false;
+      $("#plan-card").hidden = true;
+    }
     showScreen(next, { back: next < state.screen });
   });
 
