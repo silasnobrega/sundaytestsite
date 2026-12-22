@@ -1,6 +1,7 @@
 import { SUNDAY_WATER, INCLUDED_ITEMS } from "./water-data.js";
 import { CT_ZIPS, EWG_STATE_URL } from "./ewg-data.js";
 import { PLAN_EMAIL, sendPlan } from "./plan-delivery.js";
+import { esc, reportHtml } from "./water-report.js";
 
 const SYSTEMS = SUNDAY_WATER.systems;
 const TOWNS = Object.keys(SUNDAY_WATER.towns).sort((a, b) => b.length - a.length);
@@ -9,8 +10,6 @@ const SCREEN_NAMES = {
   2: "EWG Match and System Recommendation",
   3: "Lock Your Plan",
 };
-
-export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 export function findTown(input) {
   const text = " " + String(input || "").toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ") + " ";
@@ -82,17 +81,6 @@ function placeLabel(state) {
   if (state.town) return state.town + ", CT";
   if (state.zip) return state.zip;
   return "Connecticut";
-}
-
-function numericValue(value) {
-  const n = parseFloat(String(value).replace(/,/g, ""));
-  return Number.isFinite(n) ? n : 0;
-}
-
-function barWeight(finding) {
-  const times = String(finding.note || "").match(/(\d+(?:\.\d+)?)x/);
-  if (times) return Number(times[1]);
-  return numericValue(finding.value) || 1;
 }
 
 export function initConfigurator() {
@@ -182,25 +170,7 @@ export function initConfigurator() {
       return;
     }
 
-    const weights = report.findings.map(barWeight);
-    const max = Math.max(...weights, 1);
-    const bars = report.findings.map((finding, index) => {
-      const height = Math.max(18, Math.round((weights[index] / max) * 100));
-      const emphasis = weights[index] === max ? " is-emphasis" : "";
-      return (
-        '<div class="bar">' +
-        '<div class="bar-fill' + emphasis + '" style="height:' + height + "%;animation-delay:" + (index * 80) + 'ms"></div>' +
-        '<div class="bar-name">' + esc(finding.name).replace("trihalomethanes", "trihalo&shy;methanes") + "</div>" +
-        '<div class="bar-value">' + esc(finding.value) + "</div>" +
-        "</div>"
-      );
-    }).join("");
-
-    panel.innerHTML =
-      '<p class="ewg-metric">' + report.above + " of " + report.tested + " detected contaminants exceed EWG health guidelines</p>" +
-      '<p class="ewg-utility">' + esc(report.utility) + "</p>" +
-      '<a class="ewg-report" href="' + report.ewg + '" target="_blank" rel="noopener noreferrer">View EWG Utility Report</a>' +
-      '<div class="bar-chart" role="img" aria-label="Verified contaminant levels from the EWG utility report">' + bars + "</div>";
+    panel.innerHTML = reportHtml(report);
   }
 
   function renderRemovedPanel() {
