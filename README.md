@@ -1,6 +1,6 @@
 # Sunday Water
 
-Two-page site for Sunday Water: a Learn landing page at `/` and a three-screen configurator at `/order`.
+Three-page site for Sunday Water: a Learn landing page at `/`, a three-screen configurator at `/order`, and a free test booking form at `/water-test`.
 
 ## Local
 
@@ -17,7 +17,8 @@ npm run preview
 ```
 
 - `/` is the Learn page.
-- `/order` is the configurator.
+- `/order` is the configurator. `recommend.js` picks the system and explains why.
+- `/water-test` books a free kitchen-sink test, with no system to choose (`water-test.js`).
 - `/order?system=whole`, `/order?system=carbon`, and `/order?system=softener` open with that system selected.
 
 ## Systems
@@ -30,4 +31,4 @@ Every system includes free reverse osmosis, a spare filter set, a fridge and ice
 
 ## Plan delivery
 
-"Lock My Plan" emails the plan to silas@sundaywaterct.com through [FormSubmit](https://formsubmit.co) (`plan-delivery.js`). There is no server or account. The first plan sent from the live site triggers an activation email to that inbox; click its link once. Until then, customers see a "didn't send" message with your phone and email.
+"Lock My Plan" and "Book My Free Test" email the details to silas@sundaywaterct.com through [FormSubmit](https://formsubmit.co) (`plan-delivery.js`). There is no server or account. The first plan sent from the live site triggers an activation email to that inbox; click its link once. Until then, customers see a "didn't send" message with your phone and email.

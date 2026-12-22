@@ -51,15 +51,15 @@
           <form id="home-form" novalidate>
             <label class="field">
               <span>Home Address</span>
-              <input id="cfg-place" name="place" type="text" list="cfg-towns" autocomplete="street-address" placeholder="24 Main Street, Berlin or 06037">
+              <input id="cfg-place" name="place" type="text" autocomplete="off" placeholder="Start typing your address">
               <em class="field-error" id="place-error" hidden></em>
             </label>
-            <datalist id="cfg-towns"></datalist>
             <p class="field-label" id="source-label">Water source</p>
             <div class="seg" role="radiogroup" aria-labelledby="source-label">
               <button type="button" data-source="city" role="radio" aria-checked="false">City Water</button>
               <button type="button" data-source="well" role="radio" aria-checked="false">Private Well</button>
             </div>
+            <p class="source-hint" id="source-hint" role="status" hidden></p>
             <em class="field-error" id="source-error" hidden></em>
             <button class="btn btn-ink btn-block" type="submit">See System Recommendation</button>
             <p class="fine rail-fine">Free 10-minute kitchen-sink test included. $0 due today.</p>
@@ -84,6 +84,12 @@
           <h1 id="screen2-title" tabindex="-1">Your Recommended System</h1>
           <p class="edit-line"><button type="button" id="edit-address"></button></p>
           <p class="callout">$0 due today · Free 10-min sink test included</p>
+          <p class="field-label" id="signs-label">Noticed any of these at home?</p>
+          <div class="signs" role="group" aria-labelledby="signs-label">
+            <button type="button" data-sign="scale" aria-pressed="false">White scale or spots</button>
+            <button type="button" data-sign="taste" aria-pressed="false">Bad taste or smell</button>
+            <button type="button" data-sign="stains" aria-pressed="false">Rusty or orange stains</button>
+          </div>
           <div class="systems-pick" role="radiogroup" aria-label="System">
             <button type="button" class="sys-card" data-system="whole" role="radio" aria-checked="false">
               <span class="sys-top"><strong>Whole Home</strong><b>$4,795</b></span>
@@ -101,6 +107,8 @@
               <span class="rec-tag" data-tag="softener"></span>
             </button>
           </div>
+          <div class="reason" id="reason"></div>
+          <p class="fine rail-fine">Not ready to choose? <a href="/water-test" id="test-instead">Book a free water test</a> first.</p>
         </div>
       </div>
     </section>
@@ -122,6 +130,7 @@
             </div>
             <form id="lock-form" novalidate>
               <div class="fields">
+                <label class="field"><span>Street address for your visit</span><input id="cfg-address" name="address" type="text" autocomplete="off" placeholder="Start typing your address"><em class="field-error" id="address-error" hidden></em></label>
                 <label class="field"><span>Full name</span><input id="cfg-name" name="name" type="text" autocomplete="name"><em class="field-error" id="name-error" hidden></em></label>
                 <label class="field"><span>Phone</span><input id="cfg-phone" name="phone" type="tel" autocomplete="tel" placeholder="(860) 555-0123"><em class="field-error" id="phone-error" hidden></em></label>
                 <label class="field field-wide"><span>Email</span><input id="cfg-email" name="email" type="email" autocomplete="email"><em class="field-error" id="email-error" hidden></em></label>

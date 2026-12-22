@@ -1,5 +1,7 @@
 import { initConfigurator } from "./configurator.js";
 import { initTownCheck } from "./town-check.js";
+import { initHeroFocus } from "./hero-focus.js";
+import { initWaterTest } from "./water-test.js";
 
 const video = document.querySelector(".hero-video");
 const toggle = document.querySelector(".nav-toggle");
@@ -33,6 +35,7 @@ if (video) {
     video.addEventListener("play", syncPause);
     video.addEventListener("pause", syncPause);
   }
+  initHeroFocus(video);
   if (reduceMotion) {
     video.pause();
     video.removeAttribute("autoplay");
@@ -85,4 +88,5 @@ if (revealItems.length) {
 }
 
 initTownCheck();
+initWaterTest();
 if (document.querySelector("#configure")) initConfigurator();

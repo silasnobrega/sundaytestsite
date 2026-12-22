@@ -1,6 +1,8 @@
 import { SUNDAY_WATER, INCLUDED_ITEMS } from "./water-data.js";
 import { CT_ZIPS, EWG_STATE_URL } from "./ewg-data.js";
+import { initAddressSuggest, usualSource } from "./address-suggest.js";
 import { PLAN_EMAIL, sendPlan } from "./plan-delivery.js";
+import { SIGNS, differenceFrom, reasonFor, recommend } from "./recommend.js";
 import { esc, reportHtml, utilityHtml } from "./water-report.js";
 
 const SYSTEMS = SUNDAY_WATER.systems;
@@ -34,20 +36,39 @@ export function findZip(input) {
   return match ? match[1] : null;
 }
 
+// "…, Stonington, CT 06378" names its town outright, which beats a ZIP that several towns share.
+function findStatedTown(input) {
+  const match = String(input || "").match(/(?:^|,)\s*([a-z ]+?)\s*,?\s+(?:ct|connecticut)\b[\s,]*(?:06\d{3}(?:-\d{4})?)?\s*$/i);
+  return (match && TOWNS.find((town) => town.toLowerCase() === match[1].toLowerCase())) || null;
+}
+
 export function resolvePlace(input) {
   const zip = findZip(input);
-  const town = (zip && CT_ZIPS[zip]) || findTown(input);
+  const town = findStatedTown(input) || (zip && CT_ZIPS[zip]) || findTown(input);
   return { town, zip, ok: Boolean(town || zip) };
+}
+
+// True for "24 Main Street, Berlin"; false for a town, a ZIP, or "24 Berlin".
+export function hasStreet(input) {
+  let text = " " + String(input || "").toLowerCase().replace(/\b06\d{3}(?:-\d{4})?\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim() + " ";
+  const town = resolvePlace(input).town;
+  const at = town ? text.lastIndexOf(" " + town.toLowerCase() + " ") : -1;
+  if (at !== -1) text = text.slice(0, at) + " ";
+  return /^ \d+[a-z]?(?: \d+)* (?!(?:ct|connecticut) $)(?:[a-z] )?[a-z0-9]{2,}/.test(text);
+}
+
+// Finishes "24 Main St" with the town already looked up, unless the text ends in a place itself.
+export function completeAddress(input, town) {
+  const text = String(input || "").trim().replace(/[\s,]+$/, "");
+  const named = findTown(text);
+  const ends = named && text.toLowerCase().endsWith(named.toLowerCase());
+  if (!town || !text || findZip(text) || ends || findStatedTown(text)) return text;
+  return text + ", " + town + ", CT";
 }
 
 export function readSystemFromUrl() {
   const id = new URLSearchParams(window.location.search).get("system");
   return id && Object.prototype.hasOwnProperty.call(SYSTEMS, id) ? id : null;
-}
-
-export function recommend(source) {
-  if (source === "well") return "whole";
-  return "carbon";
 }
 
 export function reportFor(townName, source) {
@@ -63,14 +84,14 @@ export function utilitiesFor(townName, source) {
   return (town && town.utilities && town.utilities.map((key) => SUNDAY_WATER.utilities[key])) || null;
 }
 
-// Carries the Learn page's town check into /order, once, without putting an address in the URL.
+// Carries an address between pages, once, without putting it in the URL.
 const START_KEY = "sundayWaterStart";
 
 export function saveStart(start) {
   try { sessionStorage.setItem(START_KEY, JSON.stringify(start)); } catch (_) {}
 }
 
-function takeStart() {
+export function takeStart() {
   try {
     const start = JSON.parse(sessionStorage.getItem(START_KEY));
     sessionStorage.removeItem(START_KEY);
@@ -110,6 +131,7 @@ export function initConfigurator() {
     source: null,
     system: urlSystem || "carbon",
     recommended: "carbon",
+    signs: [],
     userPicked: Boolean(urlSystem),
     pay: "deposit",
     tab: "ewg",
@@ -118,18 +140,6 @@ export function initConfigurator() {
   };
   let sending = false;
   let lastSent = null;
-
-  const dl = $("#cfg-towns");
-  Object.keys(SUNDAY_WATER.towns).sort().forEach((town) => {
-    const option = document.createElement("option");
-    option.value = town + ", CT";
-    dl.appendChild(option);
-  });
-  Object.entries(CT_ZIPS).forEach(([zip, town]) => {
-    const option = document.createElement("option");
-    option.value = zip + " " + town + ", CT";
-    dl.appendChild(option);
-  });
 
   function setError(input, errorEl, message) {
     if (input) input.classList.toggle("is-invalid", Boolean(message));
@@ -143,7 +153,7 @@ export function initConfigurator() {
   }
 
   function applyRecommendation() {
-    state.recommended = recommend(state.source);
+    state.recommended = recommend(state.source, state.signs);
     if (!state.userPicked) state.system = state.recommended;
   }
 
@@ -156,6 +166,21 @@ export function initConfigurator() {
       tag.textContent = card.dataset.system === state.recommended ? "Recommended" : "";
     });
     dockPrice.textContent = SYSTEMS[state.system].priceLabel;
+    renderReason();
+  }
+
+  function renderReason() {
+    const match = SYSTEMS[state.recommended];
+    const own = state.system !== state.recommended;
+    const lines = reasonFor(state.source, state.signs);
+    $("#screen2-title").textContent = own ? "Your System" : "Your Recommended System";
+    $("#reason").innerHTML =
+      "<h2>Why we suggest " + esc(match.name) + "</h2>" +
+      lines.map((line) => "<p>" + esc(line) + "</p>").join("") +
+      (own
+        ? "<h2>You chose " + esc(SYSTEMS[state.system].name) + "</h2><p>" + esc(differenceFrom(state.system, state.recommended).join(" ")) + "</p>"
+        : "") +
+      "<p>The free sink test confirms the fit before you sign.</p>";
   }
 
   function renderEwgPanel() {
@@ -163,7 +188,7 @@ export function initConfigurator() {
     if (state.source === "well") {
       panel.innerHTML =
         '<p class="ewg-metric">Private wells aren\'t covered by EWG utility reports</p>' +
-        '<p class="ewg-note">A free 10-minute kitchen-sink test checks hardness, iron, and more at your tap. Whole Home is the match for private well water.</p>';
+        '<p class="ewg-note">A free 10-minute kitchen-sink test checks hardness, iron, and more at your tap.</p>';
       return;
     }
 
@@ -178,7 +203,7 @@ export function initConfigurator() {
       panel.innerHTML =
         '<p class="ewg-metric">Public water data for ' + esc(label) + "</p>" +
         '<a class="ewg-report" href="' + EWG_STATE_URL + '" target="_blank" rel="noopener noreferrer">View Connecticut EWG reports</a>' +
-        '<p class="ewg-note">Carbon + RO is the match for city water until the sink test confirms the fit.</p>';
+        '<p class="ewg-note">Our free sink test shows what is in the water at your own tap.</p>';
       return;
     }
 
@@ -264,6 +289,7 @@ export function initConfigurator() {
       Address: state.place,
       Town: placeLabel(state),
       Water: sourceLabel(state.source),
+      ...(state.signs.length ? { Noticed: state.signs.map((sign) => SIGNS[sign]).join(", ") } : {}),
       System: sys.name + " " + sys.priceLabel,
       Deposit: state.pay === "deposit" ? "$500 at signing" : "Financing — $0 deposit",
       "Due today": "$0",
@@ -341,7 +367,11 @@ export function initConfigurator() {
       screen.classList.toggle("is-back", on && back);
     });
     if (next === 2) renderScreen2();
-    if (next === 3) renderScreen3();
+    if (next === 3) {
+      renderScreen3();
+      // Looking up a town or ZIP is enough to see prices, but a visit needs a street address.
+      if (!state.locked) $("#cfg-address").closest(".suggest").hidden = hasStreet(state.place);
+    }
     updateDock();
     if (live) live.textContent = SCREEN_NAMES[next];
     if (focus) {
@@ -367,7 +397,9 @@ export function initConfigurator() {
       setError(placeInput, $("#place-error"), "Enter a Connecticut street address, town, or 5-digit ZIP.");
       ok = false;
     } else if (!resolved.ok) {
-      setError(placeInput, $("#place-error"), "Enter a Connecticut town or a 5-digit CT ZIP that starts with 06.");
+      setError(placeInput, $("#place-error"), "Pick your address from the list, or add your Connecticut town or ZIP.");
+      placeInput.focus();
+      address.suggest();
       ok = false;
     } else {
       setError(placeInput, $("#place-error"), "");
@@ -386,12 +418,32 @@ export function initConfigurator() {
     return true;
   }
 
+  // The address asked for at the lock step replaces the town or ZIP from the first screen.
+  function takeAddress() {
+    const input = $("#cfg-address");
+    if (input.closest(".suggest").hidden) return true;
+    const text = completeAddress(input.value, state.town);
+    const { town, zip, ok } = resolvePlace(text);
+    if (!ok || !hasStreet(text)) {
+      setError(input, $("#address-error"), "Enter your street address with the house number, like 24 Main Street, " + (state.town || "Berlin") + ".");
+      return false;
+    }
+    setError(input, $("#address-error"), "");
+    input.value = text;
+    $("#cfg-place").value = text;
+    state.place = text;
+    state.town = town;
+    state.zip = zip;
+    renderScreen3();
+    return true;
+  }
+
   function validateLock() {
     const name = $("#cfg-name");
     const phone = $("#cfg-phone");
     const email = $("#cfg-email");
     const windowField = $("#cfg-window");
-    let ok = true;
+    let ok = takeAddress();
     if (!name.value.trim()) { setError(name, $("#name-error"), "Enter your full name."); ok = false; }
     else setError(name, $("#name-error"), "");
     const digits = phone.value.replace(/\D/g, "");
@@ -438,6 +490,7 @@ export function initConfigurator() {
       town: state.town,
       zip: state.zip,
       source: state.source,
+      signs: state.signs,
       system: state.system,
       pay: state.pay,
       contact: state.contact,
@@ -467,17 +520,39 @@ export function initConfigurator() {
     if (live) live.textContent = "Your Plan Is Locked";
   }
 
+  const sourceHint = $("#source-hint");
+  let sourcePicked = false;
+
+  function setSource(source) {
+    state.source = source;
+    $$("[data-source]").forEach((item) => {
+      const on = item.dataset.source === source;
+      item.classList.toggle("is-selected", on);
+      item.setAttribute("aria-checked", String(on));
+    });
+    setError(null, $("#source-error"), "");
+  }
+
   $$("[data-source]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      state.source = btn.dataset.source;
-      $$("[data-source]").forEach((item) => {
-        const on = item === btn;
-        item.classList.toggle("is-selected", on);
-        item.setAttribute("aria-checked", String(on));
-      });
-      setError(null, $("#source-error"), "");
+      sourcePicked = true;
+      sourceHint.hidden = true;
+      setSource(btn.dataset.source);
     });
   });
+
+  // Start from how most homes in the town get their water, and say so, until the visitor chooses.
+  const address = initAddressSuggest($("#cfg-place"), (text) => {
+    setError($("#cfg-place"), $("#place-error"), "");
+    const { town } = resolvePlace(text);
+    const usual = usualSource(town);
+    if (sourcePicked || !usual) return;
+    setSource(usual);
+    sourceHint.textContent = "Most homes in " + town + " use " + (usual === "well" ? "a private well" : "city water") + ". Change it if yours is different.";
+    sourceHint.hidden = false;
+  });
+
+  initAddressSuggest($("#cfg-address"), takeAddress);
 
   $$(".sys-card").forEach((card) => {
     card.addEventListener("click", () => {
@@ -487,6 +562,23 @@ export function initConfigurator() {
       renderIncludedPanel();
     });
   });
+
+  $$("[data-sign]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sign = btn.dataset.sign;
+      const on = !state.signs.includes(sign);
+      state.signs = Object.keys(SIGNS).filter((key) => (key === sign ? on : state.signs.includes(key)));
+      btn.classList.toggle("is-selected", on);
+      btn.setAttribute("aria-pressed", String(on));
+      const before = state.recommended;
+      applyRecommendation();
+      renderSystems();
+      renderIncludedPanel();
+      if (live && state.recommended !== before) live.textContent = "Recommended: " + SYSTEMS[state.recommended].name;
+    });
+  });
+
+  $("#test-instead").addEventListener("click", () => saveStart({ place: state.place, source: state.source }));
 
   $$("[data-pay]").forEach((btn) => {
     btn.addEventListener("click", () => {
