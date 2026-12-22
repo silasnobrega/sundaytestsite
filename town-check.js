@@ -1,7 +1,7 @@
 import { SUNDAY_WATER } from "./water-data.js";
 import { EWG_STATE_URL } from "./ewg-data.js";
-import { recommend, reportFor, resolvePlace, saveStart } from "./configurator.js";
-import { esc, reportHtml } from "./water-report.js";
+import { recommend, reportFor, resolvePlace, saveStart, utilitiesFor } from "./configurator.js";
+import { esc, reportHtml, utilityHtml } from "./water-report.js";
 
 const EXAMPLE_TOWN = "Berlin";
 
@@ -15,6 +15,7 @@ function matchHtml(source) {
 
 function resultHtml(label, town, source) {
   const report = reportFor(town, source);
+  const utilities = utilitiesFor(town, source);
   let body;
   if (source === "well") {
     body =
@@ -22,6 +23,8 @@ function resultHtml(label, town, source) {
       '<p class="town-source">A free 10-minute kitchen-sink test checks hardness, iron, and more at your tap.</p>';
   } else if (report) {
     body = reportHtml(report);
+  } else if (utilities) {
+    body = utilityHtml(utilities);
   } else {
     body =
       '<p class="town-stat">Look up your utility on EWG</p>' +

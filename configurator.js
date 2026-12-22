@@ -1,7 +1,7 @@
 import { SUNDAY_WATER, INCLUDED_ITEMS } from "./water-data.js";
 import { CT_ZIPS, EWG_STATE_URL } from "./ewg-data.js";
 import { PLAN_EMAIL, sendPlan } from "./plan-delivery.js";
-import { esc, reportHtml } from "./water-report.js";
+import { esc, reportHtml, utilityHtml } from "./water-report.js";
 
 const SYSTEMS = SUNDAY_WATER.systems;
 const TOWNS = Object.keys(SUNDAY_WATER.towns).sort((a, b) => b.length - a.length);
@@ -53,7 +53,14 @@ export function recommend(source) {
 export function reportFor(townName, source) {
   if (source !== "city" || !townName) return null;
   const town = SUNDAY_WATER.towns[townName];
-  return (town && town.report && SUNDAY_WATER.reports[town.report]) || null;
+  const report = town && town.report && SUNDAY_WATER.reports[town.report];
+  return report ? { ...report, also: town.also } : null;
+}
+
+export function utilitiesFor(townName, source) {
+  if (source !== "city" || !townName) return null;
+  const town = SUNDAY_WATER.towns[townName];
+  return (town && town.utilities && town.utilities.map((key) => SUNDAY_WATER.utilities[key])) || null;
 }
 
 // Carries the Learn page's town check into /order, once, without putting an address in the URL.
@@ -161,6 +168,11 @@ export function initConfigurator() {
     }
 
     const report = currentReport();
+    const utilities = utilitiesFor(state.town, state.source);
+    if (!report && utilities) {
+      panel.innerHTML = utilityHtml(utilities);
+      return;
+    }
     if (!report) {
       const label = state.town || state.zip || "Connecticut";
       panel.innerHTML =
@@ -205,6 +217,8 @@ export function initConfigurator() {
       panel.classList.toggle("is-active", on);
       panel.hidden = !on;
     });
+    const report = currentReport();
+    $("#tab-ewg").textContent = report && report.ownReport ? "Your Water" : "Your EWG Water";
     renderEwgPanel();
     renderRemovedPanel();
     renderIncludedPanel();

@@ -16,6 +16,6 @@ After every UI change, compare the result to https://www.tesla.com/solarpanels b
 ## Frozen Sunday Water rules
 
 - Hero headline, lede, and button labels stay exactly as in commit `6251082`.
-- Always “Sunday Water”, never “Sunday Water Co.”
+- In text, always “Sunday Water”, never “Sunday Water Co.” The logo is the exception: it reads “Sunday Water Co.” (user decision). Never edit the wording out of the logo files.
 - Prices: Whole Home $4,795, Carbon + RO $3,495, Softener + RO $3,295. No discounts, monthly quotes, or deadlines.
 - Frontend only. Plan key is `sundayWaterPlan`.
