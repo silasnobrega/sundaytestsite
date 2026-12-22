@@ -177,10 +177,10 @@ p { line-height: 24px; }
 .ewg-report { display: inline-block; text-align: left; font-weight: 500; text-underline-offset: 4px; }
 .ewg-note { margin: 24px 0 0; max-width: 520px; text-align: left; color: #5c5e62; font-size: 16px; line-height: 24px; }
 .bar-chart { display: flex; align-items: flex-end; justify-content: flex-start; gap: 24px; height: 240px; margin: 40px 0 0; max-width: 560px; }
-.bar { flex: 1; min-width: 0; max-width: 120px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px; }
-.bar-fill { width: 100%; border-radius: 12px 12px 0 0; background: #d6e8e0; transform-origin: bottom; animation: barRise 700ms var(--ease) both; }
+.bar { flex: 1; min-width: 0; max-width: 120px; height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) 48px 16px; justify-items: center; gap: 8px; }
+.bar-fill { align-self: end; width: 100%; border-radius: 12px 12px 0 0; background: #d6e8e0; transform-origin: bottom; animation: barRise 700ms var(--ease) both; }
 .bar-fill.is-emphasis { background: #4a7c6c; }
-.bar-name { max-width: 100%; hyphens: auto; overflow-wrap: anywhere; text-align: center; font-size: 12px; line-height: 16px; font-weight: 500; }
+.bar-name { max-width: 100%; overflow-wrap: anywhere; text-align: center; font-size: 12px; line-height: 16px; font-weight: 500; }
 .bar-value { text-align: center; font-size: 12px; line-height: 16px; color: #5c5e62; }
 .plain-list { list-style: none; margin: 0; padding: 0; max-width: 520px; display: grid; gap: 20px; }
 .plain-list li { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
@@ -262,7 +262,7 @@ p { line-height: 24px; }
   .order-rail h1 { font-size: 32px; line-height: 40px; }
   .ewg-metric { font-size: 22px; line-height: 28px; }
   .stage-plain { padding: 16px 0; }
-  .bar-chart { height: 200px; gap: 12px; }
+  .bar-chart { height: 240px; gap: 8px; }
   .fields { grid-template-columns: 1fr; }
   .order-dock { padding-left: 24px; padding-right: 24px; }
   .hero-ctas .btn { width: min(200px, 100%); }

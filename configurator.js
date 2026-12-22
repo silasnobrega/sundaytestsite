@@ -170,7 +170,7 @@ export function initConfigurator() {
       return (
         '<div class="bar">' +
         '<div class="bar-fill' + emphasis + '" style="height:' + height + "%;animation-delay:" + (index * 80) + 'ms"></div>' +
-        '<div class="bar-name">' + esc(finding.name) + "</div>" +
+        '<div class="bar-name">' + esc(finding.name).replace("trihalomethanes", "trihalo&shy;methanes") + "</div>" +
         '<div class="bar-value">' + esc(finding.value) + "</div>" +
         "</div>"
       );
