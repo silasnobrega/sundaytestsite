@@ -10,7 +10,7 @@ const SCREEN_NAMES = {
   3: "Lock Your Plan",
 };
 
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 export function findTown(input) {
   const text = " " + String(input || "").toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ") + " ";
@@ -46,9 +46,32 @@ export function readSystemFromUrl() {
   return id && Object.prototype.hasOwnProperty.call(SYSTEMS, id) ? id : null;
 }
 
-function recommend(source) {
+export function recommend(source) {
   if (source === "well") return "whole";
   return "carbon";
+}
+
+export function reportFor(townName, source) {
+  if (source !== "city" || !townName) return null;
+  const town = SUNDAY_WATER.towns[townName];
+  return (town && town.report && SUNDAY_WATER.reports[town.report]) || null;
+}
+
+// Carries the Learn page's town check into /order, once, without putting an address in the URL.
+const START_KEY = "sundayWaterStart";
+
+export function saveStart(start) {
+  try { sessionStorage.setItem(START_KEY, JSON.stringify(start)); } catch (_) {}
+}
+
+function takeStart() {
+  try {
+    const start = JSON.parse(sessionStorage.getItem(START_KEY));
+    sessionStorage.removeItem(START_KEY);
+    return start;
+  } catch (_) {
+    return null;
+  }
 }
 
 function sourceLabel(source) {
@@ -121,10 +144,7 @@ export function initConfigurator() {
   }
 
   function currentReport() {
-    if (state.source !== "city" || !state.town) return null;
-    const town = SUNDAY_WATER.towns[state.town];
-    if (!town || !town.report) return null;
-    return SUNDAY_WATER.reports[town.report] || null;
+    return reportFor(state.town, state.source);
   }
 
   function applyRecommendation() {
@@ -551,5 +571,13 @@ export function initConfigurator() {
 
   history.replaceState({ sundayScreen: 1 }, "", window.location.href);
   showScreen(1, { focus: false });
+
+  const start = takeStart();
+  if (start && start.place) {
+    $("#cfg-place").value = start.place;
+    const sourceBtn = $$("[data-source]").find((btn) => btn.dataset.source === start.source);
+    if (sourceBtn) sourceBtn.click();
+    if (validateHome()) goTo(2);
+  }
   return state;
 }
