@@ -9,7 +9,7 @@ What to build, in order. `loop/run.mjs` works down this list, one task per fresh
 
 ## Tasks
 
-- [ ] Set up `npm test` with Node's built-in test runner (`node --test`, no new packages) and a `tests/` folder. Done when tests cover every city/well and sign combination in `recommend.js`, plus `differenceFrom`, and `npm test` passes.
+- [x] Set up `npm test` with Node's built-in test runner (`node --test`, no new packages) and a `tests/` folder. Done when tests cover every city/well and sign combination in `recommend.js`, plus `differenceFrom`, and `npm test` passes.
 - [ ] Test address lookup in `configurator.js`: `resolvePlace`, `hasStreet` and `completeAddress`. Done when tests cover towns inside street names ("5 Washington St, Hartford"), West Hartford vs Hartford, shared ZIPs, a town alone, a ZIP alone, and text that is not in Connecticut.
 - [ ] Test address suggestions: `rankPlaces` in `address-suggest.js`, using made-up map results and no network. Done when tests cover typos, duplicates, out-of-state results, and keeping the house number the visitor typed.
 - [ ] Test the water data in `water-data.js` and `ewg-data.js`. Done when tests prove every town's report and utilities exist, every ZIP points to a real town, and no report has more contaminants above guidelines than it tested. If a number looks wrong, block the task and report it. Never change water data without a source.
