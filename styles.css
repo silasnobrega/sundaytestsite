@@ -60,7 +60,7 @@ p { line-height: 24px; }
 .hero-video { width: 100%; height: 100%; object-fit: cover; object-position: center 42%; z-index: -2; }
 /* Phones: start on the kids riding. hero-focus.js then sets the crop for each shot. */
 @media (max-aspect-ratio: 1/1) { .hero-video { object-position: 82% 42%; } }
-.hero-shade { z-index: -1; background: linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,.2) 55%, rgba(0,0,0,.7) 100%); }
+.hero-shade { z-index: -1; background: linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,.2) 55%, rgba(0,0,0,.7) 100%), rgba(0,0,0,.25); }
 .hero-copy { position: relative; z-index: 1; width: min(1080px, 100%); margin: 0 auto; padding: 0 var(--pad) 64px; text-align: center; }
 .hero-copy h1 { font-size: 48px; font-weight: 500; line-height: 56px; }
 .lede { font-size: 20px; line-height: 28px; margin: 12px auto 24px; max-width: 640px; color: rgba(255,255,255,.96); font-weight: 400; }
@@ -68,7 +68,7 @@ p { line-height: 24px; }
 .hero-ctas .btn { width: 200px; }
 .hero-ctas .btn-ink { background: #4a7c6c; }
 .hero-ctas .btn-ink:hover { background: #3c6759; }
-.hero-stars { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 6px 12px; border-radius: 4px; background: rgba(255,255,255,.14); backdrop-filter: blur(10px); text-decoration: none; font-size: 13px; font-weight: 500; }
+.hero-stars { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 6px 16px; border-radius: 999px; background: rgba(255,255,255,.14); backdrop-filter: blur(10px); text-decoration: none; font-size: 13px; font-weight: 500; }
 .google-mark { width: 16px; height: 16px; }
 .hero-star-row { display: inline-flex; gap: 2px; }
 .hero-star-row svg { width: 14px; height: 14px; fill: #fbbc05; }
@@ -92,6 +92,8 @@ p { line-height: 24px; }
 .band-visual { padding: 0 48px; }
 .band-photo { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 8px; }
 .band-copy { padding-top: 48px; text-align: left; }
+/* Menu links land here, just under the 48px bar, so the photo above is out of view. */
+.band-copy[id] { scroll-margin-top: -16px; }
 .band:not(:has(.band-visual)) .band-copy { padding-top: 0; }
 .band h2 { font-size: 48px; line-height: 56px; font-weight: 500; }
 .band-lede { margin: 16px 0 0; max-width: 720px; color: #5c5e62; font-size: 20px; line-height: 28px; }
