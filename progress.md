@@ -12,8 +12,12 @@ Notes from one session to the next. Each session starts with no memory, so anyth
 
 Newest first: date, task, what changed, how it was checked.
 
+- 2026-12-25, address lookup tests: added `tests/configurator.test.js` for `resolvePlace`, `hasStreet` and `completeAddress`. Fixed two bugs it found in `configurator.js`: out-of-state addresses such as "Salem, MA 01970" were accepted as Connecticut towns, and "24 Main St Hartford CT" (no commas) got a second town appended. Checked: `npm test` 36/36, `npm run build` passes. Not checked in a browser.
 - 2026-12-25, `npm test` setup: added the `test` script (`node --test`, no new packages) and `tests/recommend.test.js`, which covers all 16 source/sign combinations of `recommend` and `reasonFor` and all 9 pairs of `differenceFrom`. Checked: `npm test` 27/27, `npm run build` passes.
 
 ## Blocked
 
 ## Ideas for Silas
+
+- "5 Washington St" typed with no town resolves as the town of Washington, so the first order screen accepts it. Should a street with no town or ZIP be asked for one instead?
+- Out-of-state text is only caught when it ends in a non-06 ZIP or a comma and a state. "Chester NY" with neither still reads as Chester, CT.
