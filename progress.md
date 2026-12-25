@@ -5,6 +5,7 @@ Notes from one session to the next. Each session starts with no memory, so anyth
 ## Now
 
 - `npm run build` and `npm test` pass. Tests live in `tests/*.test.js`.
+- Water data tests are written and pass (`tests/water-data.test.js`); the task is blocked only on checking two numbers.
 - Loop sessions can't run shell commands with quotes inside braces (e.g. `node -e`); edit files with the file tools.
 - The site's `.js` files import cleanly in Node, so tests can import them directly without a browser.
 
@@ -12,11 +13,17 @@ Notes from one session to the next. Each session starts with no memory, so anyth
 
 Newest first: date, task, what changed, how it was checked.
 
+- 2026-12-25, water data tests (blocked): added `tests/water-data.test.js`. All three "Done when" checks pass, plus the same count check for `utilities`. No data changed. Checked: `npm test` 50/50, `npm run build` passes.
 - 2026-12-25, address suggestion tests: added `tests/address-suggest.test.js` for `rankPlaces` with made-up map results. No site code changed. Checked: `npm test` 46/46, `npm run build` passes.
 - 2026-12-25, address lookup tests: added `tests/configurator.test.js` for `resolvePlace`, `hasStreet` and `completeAddress`. Fixed two bugs it found in `configurator.js`: out-of-state addresses such as "Salem, MA 01970" were accepted as Connecticut towns, and "24 Main St Hartford CT" (no commas) got a second town appended. Checked: `npm test` 36/36, `npm run build` passes. Not checked in a browser.
 - 2026-12-25, `npm test` setup: added the `test` script (`node --test`, no new packages) and `tests/recommend.test.js`, which covers all 16 source/sign combinations of `recommend` and `reasonFor` and all 9 pairs of `differenceFrom`. Checked: `npm test` 27/27, `npm run build` passes.
 
 ## Blocked
+
+- Water data tests: the tests are done, but some numbers in `water-data.js` need checking against their EWG pages. No web access here, so nothing was changed.
+  - Check first: `eastLyme` and `newLondon` have identical PFOA (1.91 ppt) and PFOS (1.76 ppt). It could be real (shared water) or one page's numbers copied onto the other. Pages: https://www.ewg.org/tapwater/system.php?pws=CT0450011 and https://www.ewg.org/tapwater/system.php?pws=CT0950011
+  - Worth a look: `mdc` and `middletown` show HAA9 (31.3, 30.7 ppb) below HAA5 (33.1, 32.9 ppb), although HAA9 includes HAA5. This can happen if EWG averaged different years.
+  - If they match the pages, change this task to `- [x]`. If not, give a session the right numbers.
 
 ## Ideas for Silas
 
