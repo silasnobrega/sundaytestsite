@@ -7,6 +7,7 @@ Notes from one session to the next. Each session starts with no memory, so anyth
 - `npm run build` and `npm test` pass. Tests live in `tests/*.test.js`.
 - Water data tests are written and pass (`tests/water-data.test.js`); the task is blocked only on checking two numbers.
 - Price tests are in `tests/prices.test.js`; it reads the expected prices from the "Prices:" line in `AGENTS.md`.
+- `sendPlan` tests are in `tests/plan-delivery.test.js`; they replace `fetch` with a fake, so nothing reaches FormSubmit.
 - Loop sessions can't run shell commands with quotes inside braces (e.g. `node -e`) or some chains such as `sed ...; grep ...`; read and edit files with the file tools.
 - The site's `.js` files import cleanly in Node, so tests can import them directly without a browser.
 
@@ -14,6 +15,7 @@ Notes from one session to the next. Each session starts with no memory, so anyth
 
 Newest first: date, task, what changed, how it was checked.
 
+- 2026-12-25, `sendPlan` tests: added `tests/plan-delivery.test.js` with a fake `fetch`, covering success, an unactivated form, server errors (JSON and HTML bodies), a network failure and the request sent. No site code changed. Checked: `npm test` 65/65, `npm run build` passes.
 - 2026-12-25, price tests: added `tests/prices.test.js` covering `water-data.js`, the structured data, system columns, specs and FAQ in `index.html`, and the system cards and dock price in `order/index.html`. All prices already agreed; no site code changed. Checked: `npm test` 58/58, `npm run build` passes. No price was deliberately altered to watch a test fail.
 
 - 2026-12-25, water data tests (blocked): added `tests/water-data.test.js`. All three "Done when" checks pass, plus the same count check for `utilities`. No data changed. Checked: `npm test` 50/50, `npm run build` passes.
