@@ -11,11 +11,14 @@ Notes from one session to the next. Each session starts with no memory, so anyth
 - Loop sessions can't run shell commands with quotes inside braces (e.g. `node -e`) or some chains such as `sed ...; grep ...`; read and edit files with the file tools.
 - The site's `.js` files import cleanly in Node, so tests can import them directly without a browser.
 - Link tests are in `tests/links.test.js`; they read the page list from `PAGES` in `vite.config.js`.
+- `robots.txt` and `sitemap.xml` are in `public/` (Vite copies it to the root of `dist`). A new page needs a sitemap entry; `tests/sitemap.test.js` fails without one.
+- No `- [ ]` tasks are left in `roadmap.md`. The water data task is still blocked.
 
 ## Log
 
 Newest first: date, task, what changed, how it was checked.
 
+- 2026-12-25, robots and sitemap: added `public/robots.txt`, `public/sitemap.xml` (the three canonical addresses) and `tests/sitemap.test.js`. No page changed. Checked: `npm run build` passes, both files are in `dist` and match `public/`, `npm test` 70/70.
 - 2026-12-25, link tests: added `tests/links.test.js`, which checks links, files and `#section` targets in the three pages, the root scripts and `styles.css`. Outside links are not checked. No broken links found; no site code changed. Checked: `npm test` 68/68 (includes sample broken links the check must catch), `npm run build` passes.
 - 2026-12-25, `sendPlan` tests: added `tests/plan-delivery.test.js` with a fake `fetch`, covering success, an unactivated form, server errors (JSON and HTML bodies), a network failure and the request sent. No site code changed. Checked: `npm test` 65/65, `npm run build` passes.
 - 2026-12-25, price tests: added `tests/prices.test.js` covering `water-data.js`, the structured data, system columns, specs and FAQ in `index.html`, and the system cards and dock price in `order/index.html`. All prices already agreed; no site code changed. Checked: `npm test` 58/58, `npm run build` passes. No price was deliberately altered to watch a test fail.
