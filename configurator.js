@@ -42,7 +42,25 @@ function findStatedTown(input) {
   return (match && TOWNS.find((town) => town.toLowerCase() === match[1].toLowerCase())) || null;
 }
 
+// Many Connecticut town names exist elsewhere, so an address that ends in another state is turned
+// away: a ZIP outside 06, or another state after a comma. (Washington is also a town here.)
+const OTHER_STATE = new RegExp(
+  ",\\s*(?:a[klrz]|c[ao]|d[ce]|fl|ga|hi|i[adln]|k[sy]|la|m[adeinost]|n[cdehjmvy]|o[hkr]|pa|ri|s[cd]|t[nx]|ut|v[at]|w[aivy]" +
+  "|alabama|alaska|arizona|arkansas|california|colorado|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa" +
+  "|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska" +
+  "|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon" +
+  "|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|west virginia" +
+  "|wisconsin|wyoming)\\.?$",
+  "i",
+);
+
+function isOutsideCt(input) {
+  const text = String(input || "").trim().replace(/[\s,]+(?:usa|united states)$/i, "");
+  return /\s(?!06)\d{5}(?:-\d{4})?$/.test(text) || OTHER_STATE.test(text);
+}
+
 export function resolvePlace(input) {
+  if (isOutsideCt(input)) return { town: null, zip: null, ok: false };
   const zip = findZip(input);
   const town = findStatedTown(input) || (zip && CT_ZIPS[zip]) || findTown(input);
   return { town, zip, ok: Boolean(town || zip) };
@@ -62,7 +80,12 @@ export function completeAddress(input, town) {
   const text = String(input || "").trim().replace(/[\s,]+$/, "");
   const named = findTown(text);
   const ends = named && text.toLowerCase().endsWith(named.toLowerCase());
-  if (!town || !text || findZip(text) || ends || findStatedTown(text)) return text;
+  // "24 Main St Hartford CT" has no commas. The street ending tells it from "5 Windsor Ct".
+  const stated = named && new RegExp(
+    "(?:\\b" + named + ",?\\s+connecticut|\\b(?:st|street|rd|road|ave|avenue|dr|drive|ln|lane|ct|court|way|blvd|turnpike|tpke)\\.?\\s+" + named + ",?\\s+ct)\\.?$",
+    "i",
+  ).test(text);
+  if (!town || !text || findZip(text) || ends || stated || findStatedTown(text) || isOutsideCt(text)) return text;
   return text + ", " + town + ", CT";
 }
 
