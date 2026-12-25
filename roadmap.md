@@ -15,5 +15,5 @@ What to build, in order. `loop/run.mjs` works down this list, one task per fresh
 - [!] Test the water data in `water-data.js` and `ewg-data.js`. Done when tests prove every town's report and utilities exist, every ZIP points to a real town, and no report has more contaminants above guidelines than it tested. If a number looks wrong, block the task and report it. Never change water data without a source.
 - [x] Test that prices agree everywhere. Done when a test fails if `water-data.js`, `index.html` (including its structured data) or `order/index.html` differs from the prices in `AGENTS.md`.
 - [x] Test `sendPlan` in `plan-delivery.js` with a fake `fetch`. Done when tests cover success, an unactivated form (200 with success "false"), a server error and a network failure. The tests must never contact FormSubmit.
-- [ ] Test internal links and files. Done when a test fails if any page links to a missing page, section or asset.
+- [x] Test internal links and files. Done when a test fails if any page links to a missing page, section or asset.
 - [ ] Add `robots.txt` and `sitemap.xml` for the three pages, using each page's existing canonical address. Done when both files are in `dist` after `npm run build` and a test checks that the sitemap matches the canonical addresses.
